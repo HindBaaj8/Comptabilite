@@ -418,3 +418,185 @@ button:focus-visible {
 [data-theme="dark"] .sidebar::-webkit-scrollbar-thumb:hover {
   background: #64748b;
 }
+
+/* ==================== MODAL STYLES ==================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 420px;
+  position: relative;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from { 
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.modal-content h3 {
+  margin-bottom: 16px;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.modal-content p {
+  margin-bottom: 12px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  justify-content: flex-end;
+}
+
+.modal-actions .btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.btn-danger {
+  background: #ef4444;
+  color: white;
+  border: none;
+}
+
+.btn-danger:hover {
+  background: #dc2626;
+}
+
+/* Dark mode modal */
+[data-theme="dark"] .modal-content {
+  background: #1e293b;
+  border: 1px solid #334155;
+}
+
+[data-theme="dark"] .modal-content h3 {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .modal-content p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .modal-close {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .modal-close:hover {
+  background: #334155;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: #334155;
+  color: #94a3b8;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background: #475569;
+  color: #f1f5f9;
+}
+
+/* ==================== NOTIFICATION MODAL ==================== */
+.notification-modal {
+  max-width: 360px;
+  text-align: center;
+}
+
+.notification-content {
+  padding: 16px 0;
+}
+
+.notification-content p {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 20px;
+  color: #0f172a;
+}
+
+.notification-content.success p {
+  color: #059669;
+}
+
+.notification-content.error p {
+  color: #dc2626;
+}
+
+.notification-content .btn {
+  width: 100%;
+}
+
+[data-theme="dark"] .notification-content p {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .notification-content.success p {
+  color: #34d399;
+}
+
+[data-theme="dark"] .notification-content.error p {
+  color: #f87171;
+}

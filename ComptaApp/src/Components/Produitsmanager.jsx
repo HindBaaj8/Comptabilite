@@ -23,8 +23,10 @@ const Produitsmanager = () => {
   const [filterDate, setFilterDate] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [showToast, setShowToast] = useState({ show: false, message: '', type: '' });
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
 
-const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.categorie || !formData.montant) {
@@ -49,7 +51,7 @@ const handleSubmit = async (e) => {
       date: new Date().toISOString().split('T')[0],
       compteRecu: 'caisse',
     });
-};
+  };
 
   const handleEdit = (produit) => {
     setFormData(produit);
@@ -57,12 +59,21 @@ const handleSubmit = async (e) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer ce produit ?')) {
-      await dispatch(removeProduit(id));
-      showToastMessage('Produit supprimé', 'success');
-    }
-};
+  const openDeleteModal = (id) => {
+    setDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteId(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    await dispatch(removeProduit(deleteId));
+    showToastMessage('Produit supprimé', 'success');
+    closeDeleteModal();
+  };
 
   const showToastMessage = (message, type) => {
     setShowToast({ show: true, message, type });
@@ -104,9 +115,11 @@ const handleSubmit = async (e) => {
     exportToCSV(data, 'produits');
     showToastMessage('Export CSV réussi', 'success');
   };
-    useEffect(() => {
-      dispatch(fetchProduits());
+
+  useEffect(() => {
+    dispatch(fetchProduits());
   }, [dispatch]);
+
   return (
     <div>
       {showToast.show && (
@@ -285,7 +298,7 @@ const handleSubmit = async (e) => {
                       <button className="btn-edit" onClick={() => handleEdit(produit)}>
                         <Edit2 size={14} />
                       </button>
-                      <button className="btn-delete" onClick={() => handleDelete(produit.id)}>
+                      <button className="btn-delete" onClick={() => openDeleteModal(produit.id)}>
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -301,6 +314,24 @@ const handleSubmit = async (e) => {
           </div>
         )}
       </div>
+
+      {/* ================= DELETE MODAL ================= */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={closeDeleteModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h3>Supprimer le produit</h3>
+            <p>Êtes-vous sûr de vouloir supprimer ce produit ? Cette action est irréversible.</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeDeleteModal}>
+                Non, garder
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Oui, supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

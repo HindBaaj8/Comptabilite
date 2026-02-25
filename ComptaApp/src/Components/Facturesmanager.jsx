@@ -17,6 +17,11 @@ const Facturesmanager = () => {
   const [factureEnCours, setFactureEnCours] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
   const [facturePreview, setFacturePreview] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelId, setCancelId] = useState(null);
+  const [cancelMotif, setCancelMotif] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
 
   const [formData, setFormData] = useState({
     type: 'client',
@@ -42,6 +47,7 @@ const Facturesmanager = () => {
   const [filterType, setFilterType] = useState('');
   const [filterStatut, setFilterStatut] = useState('');
   const [showToast, setShowToast] = useState({ show: false, message: '', type: '' });
+  const [notificationModal, setNotificationModal] = useState({ show: false, message: '', type: '' });
 
   const ajouterArticle = () => {
     setArticles([
@@ -212,10 +218,22 @@ const handleSubmit = async (e) => {
     showToastMessage('Facture envoyée', 'success');
   };
 
-  const handleAnnuler = (id) => {
-    const motif = prompt('Motif d\'annulation (optionnel):');
-    dispatch(annulerFacture({ id, motif: motif || '' }));
+  const openCancelModal = (id) => {
+    setCancelId(id);
+    setCancelMotif('');
+    setShowCancelModal(true);
+  };
+
+  const closeCancelModal = () => {
+    setShowCancelModal(false);
+    setCancelId(null);
+    setCancelMotif('');
+  };
+
+  const handleConfirmAnnuler = () => {
+    dispatch(annulerFacture({ id: cancelId, motif: cancelMotif || '' }));
     showToastMessage('Facture annulée', 'error');
+    closeCancelModal();
   };
 
   const handleDupliquer = (id) => {
@@ -223,16 +241,25 @@ const handleSubmit = async (e) => {
     showToastMessage('Facture dupliquée', 'success');
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette facture ?')) {
-      await dispatch(removeFacture(id));
-      showToastMessage('Facture supprimée', 'success');
-    }
+  const openDeleteModal = (id) => {
+    setDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteId(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    await dispatch(removeFacture(deleteId));
+    showToastMessage('Facture supprimée', 'success');
+    closeDeleteModal();
 };
 
   const showToastMessage = (message, type) => {
-    setShowToast({ show: true, message, type });
-    setTimeout(() => setShowToast({ show: false, message: '', type: '' }), 3000);
+    setNotificationModal({ show: true, message, type });
+    setTimeout(() => setNotificationModal({ show: false, message: '', type: '' }), 3000);
   };
 
   const facturesFiltrees = useMemo(() => {
@@ -287,9 +314,17 @@ const handleSubmit = async (e) => {
 }, [dispatch]);
   return (
     <div>
-      {showToast.show && (
-        <div className={`toast ${showToast.type}`}>
-          {showToast.message}
+      {/* ================= NOTIFICATION MODAL ================= */}
+      {notificationModal.show && (
+        <div className="modal-overlay" onClick={() => setNotificationModal({ show: false, message: '', type: '' })}>
+          <div className="modal-content notification-modal" onClick={e => e.stopPropagation()}>
+            <div className={`notification-content ${notificationModal.type}`}>
+              <p>{notificationModal.message}</p>
+              <button className="btn btn-primary" onClick={() => setNotificationModal({ show: false, message: '', type: '' })}>
+                OK
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -455,7 +490,7 @@ const handleSubmit = async (e) => {
                       {facture.statut !== 'annulee' && (
                         <button 
                           className="btn-delete" 
-                          onClick={() => handleAnnuler(facture.id)}
+                          onClick={() => openCancelModal(facture.id)}
                           title="Annuler"
                           style={{ background: '#f59e0b ' }}
                         >
@@ -465,7 +500,7 @@ const handleSubmit = async (e) => {
                       
                       <button 
                         className="btn-delete" 
-                        onClick={() => handleDelete(facture.id)}
+                        onClick={() => openDeleteModal(facture.id)}
                         title="Supprimer"
                       >
                         <Trash2 size={14} />
@@ -804,6 +839,51 @@ const handleSubmit = async (e) => {
             <div style={{ padding: '20px', borderTop: '1px solid var(--border)' }}>
               <button className="btn btn-secondary" onClick={() => setShowPreview(false)}>
                 Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= CANCEL MODAL ================= */}
+      {showCancelModal && (
+        <div className="modal-overlay" onClick={closeCancelModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h3>Annuler la facture</h3>
+            <p>Êtes-vous sûr de vouloir annuler cette facture ?</p>
+            <div className="form-group">
+              <label>Motif d'annulation (optionnel)</label>
+              <textarea
+                value={cancelMotif}
+                onChange={(e) => setCancelMotif(e.target.value)}
+                placeholder="Entrez le motif d'annulation..."
+                rows="3"
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeCancelModal}>
+                Non, garder
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmAnnuler}>
+                Oui, annuler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= DELETE MODAL ================= */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={closeDeleteModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h3>Supprimer la facture</h3>
+            <p>Êtes-vous sûr de vouloir supprimer cette facture ? Cette action est irréversible.</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeDeleteModal}>
+                Non, garder
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Oui, supprimer
               </button>
             </div>
           </div>

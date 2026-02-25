@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { register, login } from '../features/Authslice';
 import { Eye, EyeOff, ArrowRight, CheckCircle } from 'lucide-react';
 import api from '../services/api';
 
 const Register = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -44,7 +41,7 @@ const handleSubmit = async (e) => {
     }
 
     try {
-      const res = await api.post('/register', {
+      await api.post('/register', {
         nom: formData.nom,
         email: formData.email,
         username: formData.username,

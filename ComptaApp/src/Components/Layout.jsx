@@ -19,6 +19,7 @@ const Layout = () => {
   const currentUser = useSelector(state => state.auth?.currentUser);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   useEffect(() => {
   document.body.setAttribute('data-theme', darkMode ? 'dark' : 'light');
@@ -27,6 +28,7 @@ const Layout = () => {
 if (!currentUser) {
   return <Navigate to="/login" replace />;
 }
+
   const menuItems = [
     { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/actifs', label: 'Actifs', icon: TrendingUp },
@@ -42,11 +44,17 @@ if (!currentUser) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleLogout = () => {
-    if (window.confirm('Êtes-vous sûr de vouloir vous déconnecter?')) {
-      dispatch(logout());
-      navigate('/login');
-    }
+  const openLogoutModal = () => {
+    setShowLogoutModal(true);
+  };
+
+  const closeLogoutModal = () => {
+    setShowLogoutModal(false);
+  };
+
+  const handleConfirmLogout = () => {
+    dispatch(logout());
+    navigate('/login');
   };
 
   return (
@@ -63,7 +71,7 @@ if (!currentUser) {
       <aside className={`sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
           <div className="logo">
-            <div className="logo-icon"><LayoutDashboard/></div>
+            <div className="logo-icon">< LayoutDashboard/></div>
             <div className="logo-text">
               <h1>ComptaApp</h1>
               <p>Gestion Comptable Pro</p>
@@ -80,14 +88,14 @@ if (!currentUser) {
             <div className="user-details">
               <div className="user-name">{currentUser.nom}</div>
               <div className="user-role">
-                {currentUser.role === 'admin' ? 'Admin' : 'Utilisateur'}
+                {currentUser.role === 'admin' ? 'Admin' : ' Utilisateur'}
               </div>
             </div>
           </div>
         )}
 
         {/* Navigation */}
-        <nav className="sidebar-nav">
+        <nav className="Sidebar-nav">
           {menuItems.map(item => {
             const Icon = item.icon;
             return (
@@ -113,7 +121,7 @@ if (!currentUser) {
             <span>{darkMode ? 'Mode Clair' : 'Mode Sombre'}</span>
           </button>
 
-          <button onClick={handleLogout} className="logout-button">
+          <button onClick={openLogoutModal} className="logout-button">
             <LogOut size={20} />
             <span>Se déconnecter</span>
           </button>
@@ -131,6 +139,24 @@ if (!currentUser) {
           className="mobile-overlay"
           onClick={() => setMobileMenuOpen(false)}
         />
+      )}
+
+      {/* ================= LOGOUT MODAL ================= */}
+      {showLogoutModal && (
+        <div className="modal-overlay" onClick={closeLogoutModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h3>Se déconnecter</h3>
+            <p>Êtes-vous sûr de vouloir vous déconnecter ?</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeLogoutModal}>
+                Non, rester
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmLogout}>
+                Oui, se déconnecter
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

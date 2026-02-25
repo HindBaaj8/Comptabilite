@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { fetchPassifs, createPassif, removePassif, payPassif } from '../features/Passifsslice';
+import { fetchPassifs, createPassif, removePassif } from '../features/Passifsslice';
 import { createTransaction, fetchTransactions } from '../features/Actifsslice';
 import { formatCurrency, formatDate } from '../features/Helpers';
 import {
   Plus, Trash2, DollarSign, AlertCircle, Truck,
-  CreditCard, Receipt, BarChart3, Wallet, Building2
+  CreditCard, Receipt, BarChart3, Wallet, Building2, X
 } from 'lucide-react';
 
 const Passifsmanager = () => {
@@ -32,10 +32,83 @@ const Passifsmanager = () => {
   });
 
   const [toast, setToast] = useState({ show: false, message: '', type: '' });
+  const [notificationModal, setNotificationModal] = useState({ show: false, message: '', type: '' });
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [payItem, setPayItem] = useState(null);
+  const [payMontant, setPayMontant] = useState('');
+  const [payCompte, setPayCompte] = useState('caisse');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
 
   const showToast = (message, type) => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+    setNotificationModal({ show: true, message, type });
+    setTimeout(() => setNotificationModal({ show: false, message: '', type: '' }), 3000);
+  };
+
+  const openPayModal = (item) => {
+    setPayItem(item);
+    setPayMontant('');
+    setPayCompte('caisse');
+    setShowPayModal(true);
+  };
+
+  const closePayModal = () => {
+    setShowPayModal(false);
+    setPayItem(null);
+    setPayMontant('');
+  };
+
+  const openDeleteModal = (id) => {
+    setDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteId(null);
+  };
+
+  const handlePaySubmit = async () => {
+    if (!payItem) return;
+    
+    const paiement = parseFloat(payMontant);
+    if (!payMontant || paiement <= 0) {
+      showToast('Veuillez entrer un montant valide', 'error');
+      return;
+    }
+
+    if (paiement > payItem.montant) {
+      showToast('Le montant dépasse le total dû', 'error');
+      return;
+    }
+
+    if (payCompte === 'caisse' && paiement > caisse) {
+      showToast('Solde caisse insuffisant', 'error');
+      return;
+    } else if (payCompte === 'banque' && paiement > banque) {
+      showToast('Solde banque insuffisant', 'error');
+      return;
+    }
+
+    await dispatch(createTransaction({
+      type: 'sortie',
+      montant: paiement,
+      compte: payCompte,
+      description: `Paiement ${payItem.type} : ${payItem.description}`,
+      date: new Date().toISOString().split('T')[0],
+    }));
+
+    await dispatch(fetchTransactions());
+    showToast(`Paiement effectué (${formatCurrency(paiement)})`, 'success');
+    closePayModal();
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deleteId) {
+      await dispatch(removePassif(deleteId));
+      showToast('Passif supprimé', 'success');
+    }
+    closeDeleteModal();
   };
 
   /* ================= SUBMIT ================= */
@@ -61,51 +134,7 @@ const Passifsmanager = () => {
       description: '',
       date: new Date().toISOString().split('T')[0]
     });
-};
-
-  /* ================= DELETE ================= */
-  const handleDelete = async (id) => {
-    if (window.confirm('Supprimer ce passif ?')) {
-      await dispatch(removePassif(id));
-      showToast('Passif supprimé', 'success');
-    }
-};
-
-  /* ================= PAY ================= */
-const handlePay = async (item) => {
-    const montant = prompt('Montant à payer :');
-    if (!montant || parseFloat(montant) <= 0) return;
-
-    const paiement = parseFloat(montant);
-    if (paiement > item.montant) {
-      showToast('Le montant dépasse le total dû', 'error');
-      return;
-    }
-
-    const compte = prompt('Payer depuis :\n1. Caisse\n2. Banque');
-    let compteChoisi = null;
-
-    if (compte === '1') {
-      if (paiement > caisse) return showToast('Solde caisse insuffisant', 'error');
-      compteChoisi = 'caisse';
-    } else if (compte === '2') {
-      if (paiement > banque) return showToast('Solde banque insuffisant', 'error');
-      compteChoisi = 'banque';
-    } else {
-      return showToast('Choix invalide', 'error');
-    }
-
-    await dispatch(createTransaction({
-      type: 'sortie',
-      montant: paiement,
-      compte: compteChoisi,
-      description: `Paiement ${item.type} : ${item.description}`,
-      date: new Date().toISOString().split('T')[0],
-    }));
-
-    await dispatch(fetchTransactions());
-    showToast(`Paiement effectué (${formatCurrency(paiement)})`, 'success');
-};
+  };
 
   const totalPassifs = fournisseurs + dettes + tvaAPayer;
   useEffect(() => {
@@ -113,8 +142,19 @@ const handlePay = async (item) => {
 }, [dispatch]);
   return (
     <div>
-      {/* ================= TOAST ================= */}
-      {toast.show && <div className={`toast ${toast.type}`}>{toast.message}</div>}
+      {/* ================= NOTIFICATION MODAL ================= */}
+      {notificationModal.show && (
+        <div className="modal-overlay" onClick={() => setNotificationModal({ show: false, message: '', type: '' })}>
+          <div className="modal-content notification-modal" onClick={e => e.stopPropagation()}>
+            <div className={`notification-content ${notificationModal.type}`}>
+              <p>{notificationModal.message}</p>
+              <button className="btn btn-primary" onClick={() => setNotificationModal({ show: false, message: '', type: '' })}>
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= KPI ================= */}
       <div className="kpi-grid">
@@ -245,11 +285,11 @@ const handlePay = async (item) => {
                   <td className="danger">{formatCurrency(item.montant)}</td>
                   <td>
                     <div className="action-buttons">
-                      <button className="btn-success" onClick={() => handlePay(item)}>
+                      <button className="btn-success" onClick={() => openPayModal(item)}>
                         <DollarSign size={14} />
                         Payer
                       </button>
-                      <button className="btn-delete" onClick={() => handleDelete(item.id)}>
+                      <button className="btn-delete" onClick={() => openDeleteModal(item.id)}>
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -266,6 +306,73 @@ const handlePay = async (item) => {
           </div>
         )}
       </div>
+
+      {/* ================= PAY MODAL ================= */}
+      {showPayModal && payItem && (
+        <div className="modal-overlay" onClick={closePayModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <button className="modal-close" onClick={closePayModal}>
+              <X size={20} />
+            </button>
+            <h3>Paiement</h3>
+            <p><strong>Type:</strong> {payItem.type}</p>
+            <p><strong>Description:</strong> {payItem.description}</p>
+            <p><strong>Montant dû:</strong> {formatCurrency(payItem.montant)}</p>
+            
+            <div className="form-group">
+              <label>Montant à payer</label>
+              <input
+                type="number"
+                value={payMontant}
+                onChange={e => setPayMontant(e.target.value)}
+                placeholder="Entrez le montant"
+                max={payItem.montant}
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Compte</label>
+              <select
+                value={payCompte}
+                onChange={e => setPayCompte(e.target.value)}
+              >
+                <option value="caisse">Caisse ({formatCurrency(caisse)})</option>
+                <option value="banque">Banque ({formatCurrency(banque)})</option>
+              </select>
+            </div>
+
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closePayModal}>
+                Annuler
+              </button>
+              <button className="btn btn-primary" onClick={handlePaySubmit}>
+                Confirmer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= DELETE MODAL ================= */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={closeDeleteModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <button className="modal-close" onClick={closeDeleteModal}>
+              <X size={20} />
+            </button>
+            <h3>Confirmer la suppression</h3>
+            <p>Êtes-vous sûr de vouloir supprimer ce passif ?</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeDeleteModal}>
+                Annuler
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -27,18 +27,6 @@ const loadCurrentUser = () => {
   }
 };
 
-const saveCurrentUser = (user) => {
-  try {
-    if (user) {
-      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(CURRENT_USER_KEY);
-    }
-  } catch (e) {
-    console.error('Erreur sauvegarde session:', e);
-  }
-};
-
 const initialState = {
   users: loadUsers(),
   currentUser: loadCurrentUser(),

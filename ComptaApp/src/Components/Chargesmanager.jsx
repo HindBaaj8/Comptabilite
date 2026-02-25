@@ -4,6 +4,7 @@ import { fetchCharges, createCharge, editCharge, removeCharge } from '../feature
 import { fetchTransactions } from '../features/Actifsslice';
 import { Plus, Edit2, Trash2, Download, Search } from 'lucide-react';
 import { formatCurrency, formatDate, exportToPDF, exportToCSV } from '../features/Helpers';
+
 const Chargesmanager = () => {
   const dispatch = useDispatch();
   const charges = useSelector(state => state.charges?.items || []);
@@ -23,8 +24,10 @@ const Chargesmanager = () => {
   const [filterDate, setFilterDate] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [showToast, setShowToast] = useState({ show: false, message: '', type: '' });
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
 
- const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.categorie || !formData.montant) {
@@ -57,7 +60,7 @@ const Chargesmanager = () => {
       date: new Date().toISOString().split('T')[0],
       comptePaye: 'caisse',
     });
-};
+  };
 
   const handleEdit = (charge) => {
     setFormData(charge);
@@ -65,12 +68,21 @@ const Chargesmanager = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette charge ?')) {
-      await dispatch(removeCharge(id));
-      showToastMessage('Charge supprimée', 'success');
-    }
-};
+  const openDeleteModal = (id) => {
+    setDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteId(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    await dispatch(removeCharge(deleteId));
+    showToastMessage('Charge supprimée', 'success');
+    closeDeleteModal();
+  };
 
   const showToastMessage = (message, type) => {
     setShowToast({ show: true, message, type });
@@ -112,9 +124,11 @@ const Chargesmanager = () => {
     exportToCSV(data, 'charges');
     showToastMessage('Export CSV réussi', 'success');
   };
+
   useEffect(() => {
     dispatch(fetchCharges());
-}, [dispatch]);
+  }, [dispatch]);
+
   return (
     <div>
       {showToast.show && (
@@ -288,7 +302,7 @@ const Chargesmanager = () => {
                       <button className="btn-edit" onClick={() => handleEdit(charge)}>
                         <Edit2 size={14} />
                       </button>
-                      <button className="btn-delete" onClick={() => handleDelete(charge.id)}>
+                      <button className="btn-delete" onClick={() => openDeleteModal(charge.id)}>
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -304,6 +318,24 @@ const Chargesmanager = () => {
           </div>
         )}
       </div>
+
+      {/* ================= DELETE MODAL ================= */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={closeDeleteModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h3>Supprimer la charge</h3>
+            <p>Êtes-vous sûr de vouloir supprimer cette charge ? Cette action est irréversible.</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeDeleteModal}>
+                Non, garder
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Oui, supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

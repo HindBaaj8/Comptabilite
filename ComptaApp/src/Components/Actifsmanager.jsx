@@ -28,10 +28,13 @@ const Actifsmanager = () => {
   });
 
   const [toast, setToast] = useState({ show: false, message: '', type: '' });
+  const [notificationModal, setNotificationModal] = useState({ show: false, message: '', type: '' });
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
 
   const showToast = (message, type) => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+    setNotificationModal({ show: true, message, type });
+    setTimeout(() => setNotificationModal({ show: false, message: '', type: '' }), 3000);
   };
 
   const handleSubmit = async (e) => {
@@ -61,14 +64,23 @@ const Actifsmanager = () => {
       description: '',
       date: new Date().toISOString().split('T')[0]
     });
-};
+  };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Annuler cette transaction ?')) {
-      await dispatch(removeTransaction(id));
-      showToast('Transaction annulée', 'success');
-    }
-};
+  const openDeleteModal = (id) => {
+    setDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteId(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    await dispatch(removeTransaction(deleteId));
+    showToast('Transaction annulée', 'success');
+    closeDeleteModal();
+  };
 
   const handleExportPDF = () => {
     const data = transactions.map(t => ({
@@ -82,13 +94,26 @@ const Actifsmanager = () => {
     exportToPDF(data, 'Historique des Transactions');
     showToast('Export PDF réussi', 'success');
   };
-    useEffect(() => {
-      dispatch(fetchTransactions());
+
+  useEffect(() => {
+    dispatch(fetchTransactions());
   }, [dispatch]);
+
   return (
     <div>
-      {/* ================= TOAST ================= */}
-      {toast.show && <div className={`toast ${toast.type}`}>{toast.message}</div>}
+      {/* ================= NOTIFICATION MODAL ================= */}
+      {notificationModal.show && (
+        <div className="modal-overlay" onClick={() => setNotificationModal({ show: false, message: '', type: '' })}>
+          <div className="modal-content notification-modal" onClick={e => e.stopPropagation()}>
+            <div className={`notification-content ${notificationModal.type}`}>
+              <p>{notificationModal.message}</p>
+              <button className="btn btn-primary" onClick={() => setNotificationModal({ show: false, message: '', type: '' })}>
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= KPI ================= */}
       <div className="kpi-grid">
@@ -235,7 +260,7 @@ const Actifsmanager = () => {
                     {formatCurrency(t.montant)}
                   </td>
                   <td>
-                    <button className="btn-delete" onClick={() => handleDelete(t.id)}>
+                    <button className="btn-delete" onClick={() => openDeleteModal(t.id)}>
                       <Trash2 size={14} />
                     </button>
                   </td>
@@ -250,6 +275,24 @@ const Actifsmanager = () => {
           </div>
         )}
       </div>
+
+      {/* ================= DELETE MODAL ================= */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={closeDeleteModal}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h3>Annuler la transaction</h3>
+            <p>Êtes-vous sûr de vouloir annuler cette transaction ? Cette action est irréversible.</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={closeDeleteModal}>
+                Non, garder
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Oui, annuler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
